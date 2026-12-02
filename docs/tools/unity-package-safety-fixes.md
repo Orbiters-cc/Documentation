@@ -103,13 +103,36 @@ sending pauses for two minutes.
 
 <audience include="dev">
 
-Reports reach `POST /bugs` tagged `tool: "ReFit"` or `tool: "My Avatar"`. The
-backend normalises tool names (`services/issueTools.js`: `refit` → `ReFit`,
-`myavatar` → `My Avatar`, `my custom base` → `MCB`). `/admin/bugs`, its counts
-and the issue chart accept a `tool` filter, shown in **Admin → Issues** as the
-**All tools / MCB / ReFit / My Avatar** switch next to the status switch; the
-chart's **Day / Week / Month / Year** switch sits on its own row under the
-summary line.
+Reports reach `POST /bugs` tagged `tool: "MCB"`, `"ReFit"`, `"My Avatar"` or,
+from the desktop app Orbiters - N4N0, `"N4N0"`. The backend normalises tool
+names (`services/issueTools.js`: `refit` → `ReFit`, `myavatar` → `My Avatar`,
+`my custom base` → `MCB`, `Orbiters - N4N0` / `orbiters-n4n0` / `n4n0` →
+`N4N0`). A tool signed in sends its own credential
+(`Authorization: Bearer orbit-…`) and the report is linked to the member.
+
+`browserInfo` is a JSON object: `toolVersion`, `unityVersion`, `platform`,
+`os`, `channel` (`dev` or `stable`, desktop app), `session` (one id per run of
+the tool, `[A-Za-z0-9._:-]`, at most 64 characters), `kind` (`log`, or `event`
+for a milestone the tool records on purpose), `packages` (`{ id: version }`)
+and `trail` (the tool's latest earlier log lines, oldest first:
+`{ at, level, text }`). The server cuts it to size instead of refusing the
+report (`services/issueReportContext.js`): 40 trail lines of 300 characters, 200
+packages, 64 KB in all (older senders' fields go first, then packages, then the
+oldest trail lines). `session` and `kind` are also stored as columns.
+
+Each tool of each member (or network when signed out) may send 300 reports per
+10 minutes and 1,500 per day; over that, `429` with `Retry-After`. The JSON body
+limit is the server's 1 MB.
+
+`/admin/bugs`, its counts and the issue chart accept `tool`, `kind`
+(`log`/`event`), `session` and `userId` filters; the list also takes
+`order=oldest`. **Admin → Issues** shows them as the **All tools / MCB / ReFit /
+My Avatar / N4N0** switch next to the status switch, a **Kind** choice in the
+filter popover, and **This run** / **All from …** links in a report's detail,
+which also shows the tool's context, its packages and the trail as a timeline.
+Similar reports of one run (same text but for numbers and quoted names) fold
+into one row with their count. The chart's **Day / Week / Month / Year** switch
+sits on its own row under the summary line.
 
 </audience>
 
