@@ -8,7 +8,7 @@ id: orbiters.operations.updates-digest
 domain: operations
 type: runbook
 owner: orbiters-operations
-lastVerified: 2026-11-24
+lastVerified: 2026-12-08
 relations: orbiters.operations.deployment-and-backups
 ---
 
@@ -73,12 +73,14 @@ is a day on which nothing ran.
 
 ## What a digest says
 
-- **Versions and links** (the default): each product with its version and its official link.
-  Nothing anybody wrote is posted, apart from the tool's name.
-- **Release notes**: also up to four lines of the release notes: the version's own section in
-  the tool's README, or else the text of its GitHub release. Where there is neither, only the
-  version and the link are posted; commit messages never are. Links, addresses, handles and
-  phone numbers are left out. Nobody checks what the lines say.
+- **Release notes** is the default for a digest without a saved choice. Each product shows the
+  publisher's changes, newest version first, including known issues. VPM tools use the version's
+  section in the tagged README or its GitHub release text. Desktop updates use their GitHub
+  release text. A version without notes still appears. Mentions and external links are removed
+  or made inactive. A long entry ends after a complete bullet and links to the full notes.
+- **Versions and links** shows each product with its version and official link. A saved choice
+  applies to every room. Select **Release notes** to include changes in an existing digest, then
+  use **Send now** to inspect the messages before posting.
 
 No AI writes anything in a digest. A version is shown as numbers and at most one known word
 such as `dev.15` or `rc.1`; build details and other suffixes are left out, and a product
@@ -143,7 +145,7 @@ Use a private channel first, then repeat steps 2 to 8 for the real one.
 1. Sign in as the owner, not through impersonation. Open **Updates** and refresh. Check that
    **Updates digest** is off and that no room is listed. Stop if a room you did not add is
    listed, if the switch is on, or if a setting does not survive a refresh.
-2. Under **What a digest says** keep **Versions and links**. Set **Daily time** to a time that is
+2. Under **What a digest says** select **Versions and links** for this first test. Set **Daily time** to a time that is
    still to come today and leaves you time for the steps below, and choose **Save time**; the button
    stays grey while the time is the saved one. Refresh and check the time and the time zone. **Do
    this again for every room you add**: a time that has passed today is due at once in a room that is tested later the same day.
