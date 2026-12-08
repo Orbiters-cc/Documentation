@@ -78,7 +78,7 @@ is a day on which nothing ran.
   section in the tagged README or its GitHub release text. Desktop updates use their GitHub
   release text. A version without notes still appears. Mentions and external links are removed
   or made inactive. Longer notes continue on another card or message. If one bullet is too
-  large for an empty card, it ends at a word boundary with a link to the full notes. Subsequent
+  large for an empty card, it ends at a word boundary with a link to the full notes. If even the first word is too long, the card shows the part that fits. Subsequent
   bullets still appear. Nobody reviews the publisher’s wording before the bot posts it.
 - **Versions and links** shows each product with its version and official link. A saved choice
   applies to every room. Select **Release notes** to include changes in an existing digest, then
@@ -104,7 +104,7 @@ day without news.
   for that id at every look at the tab; when the platform does not answer, the tab says that the
   name is the stored one. Discord rooms have a link that opens them. Telegram rooms have none, and
   none can be put together from an id. The id is what decides. Discord's readers are who may view the channel in its server.
-- Each digest can post up to 32 messages per room. When there is more, it shows the newest
+- Each digest can post up to five messages per room. When there is more, it shows the newest
   versions first and reserves the final message for the next outstanding version’s link.
   Remaining changes stay pending. A version spanning messages counts as delivered after the
   last one succeeds. If the second message fails, the room keeps the first and resumes with
@@ -140,9 +140,12 @@ day without news.
   each time it is prepared again. **Release notes** adds up to two requests per new VPM
   version. Scheduled rooms on the same backend share in-flight lookups and successful readings
   for 24 hours. A missing README section and missing release text give a version-only entry.
-  A rate limit or a network failure keeps the room’s batch pending. The worker retries after
-  the provider’s reset or its normal backoff, carrying unread versions to a later digest if
-  needed. A manual post checks the release copy again. The
+  Network failures, HTTP 5xx and rate limits defer only the affected versions. Other products post immediately, while older versions of the same product
+  keep their place. The worker retries pending notes and reserves the final ten minutes of
+  its six-hour posting window for the last reading. A version still unavailable then goes
+  out with its official link. Other errors, including an expired token, give a version-only
+  entry immediately. The server logs each fallback with its tool, version and reason.
+  **Send now** confirms the ready versions and leaves temporary failures for the scheduled digest. The
   tab says when the hour's limit is used up, and the digest waits until it starts again. When the
   list can never be read within it, the tab asks to connect GitHub for the account that owns the
   Orbiters VPM listing. Connect it before the first room.
