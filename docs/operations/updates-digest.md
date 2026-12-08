@@ -77,7 +77,9 @@ is a day on which nothing ran.
   publisher's changes, newest version first, including known issues. VPM tools use the version's
   section in the tagged README or its GitHub release text. Desktop updates use their GitHub
   release text. A version without notes still appears. Mentions and external links are removed
-  or made inactive. A long entry ends after a complete bullet and links to the full notes.
+  or made inactive. Longer notes continue on another card or message. If one bullet is too
+  large for an empty card, it ends at a word boundary with a link to the full notes. Subsequent
+  bullets still appear. Nobody reviews the publisher’s wording before the bot posts it.
 - **Versions and links** shows each product with its version and official link. A saved choice
   applies to every room. Select **Release notes** to include changes in an existing digest, then
   use **Send now** to inspect the messages before posting.
@@ -102,6 +104,11 @@ day without news.
   for that id at every look at the tab; when the platform does not answer, the tab says that the
   name is the stored one. Discord rooms have a link that opens them. Telegram rooms have none, and
   none can be put together from an id. The id is what decides. Discord's readers are who may view the channel in its server.
+- Each digest can post up to 32 messages per room. When there is more, it shows the newest
+  versions first and reserves the final message for the next outstanding version’s link.
+  Remaining changes stay pending. A version spanning messages counts as delivered after the
+  last one succeeds. If the second message fails, the room keeps the first and resumes with
+  the remaining changes. If the platform answer is lost, check **Needs your answer**.
 - A version is announced once in a room. Deleting a release and publishing it again under
   the same version does not announce it again. A pre-release that becomes a stable release
   is announced as a stable release.
@@ -130,7 +137,12 @@ day without news.
   four requests for 220 releases. Every look at the tab and every **Refresh** is one reading for all
   rooms together, also while the digest is off. **Send now** takes one reading to show, one to check
   and one for each room that is posted. Each scheduled digest takes one for its room, and one more
-  each time it is prepared again. **Release notes** adds up to two for each new version of a tool. The
+  each time it is prepared again. **Release notes** adds up to two requests per new VPM
+  version. Scheduled rooms on the same backend share in-flight lookups and successful readings
+  for 24 hours. A missing README section and missing release text give a version-only entry.
+  A rate limit or a network failure keeps the room’s batch pending. The worker retries after
+  the provider’s reset or its normal backoff, carrying unread versions to a later digest if
+  needed. A manual post checks the release copy again. The
   tab says when the hour's limit is used up, and the digest waits until it starts again. When the
   list can never be read within it, the tab asks to connect GitHub for the account that owns the
   Orbiters VPM listing. Connect it before the first room.
