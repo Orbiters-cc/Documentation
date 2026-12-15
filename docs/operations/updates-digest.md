@@ -8,7 +8,7 @@ id: orbiters.operations.updates-digest
 domain: operations
 type: runbook
 owner: orbiters-operations
-lastVerified: 2026-11-24
+lastVerified: 2026-12-08
 relations: orbiters.operations.deployment-and-backups
 ---
 
@@ -73,12 +73,16 @@ is a day on which nothing ran.
 
 ## What a digest says
 
-- **Versions and links** (the default): each product with its version and its official link.
-  Nothing anybody wrote is posted, apart from the tool's name.
-- **Release notes**: also up to four lines of the release notes: the version's own section in
-  the tool's README, or else the text of its GitHub release. Where there is neither, only the
-  version and the link are posted; commit messages never are. Links, addresses, handles and
-  phone numbers are left out. Nobody checks what the lines say.
+- **Release notes** is the default for a digest without a saved choice. Each product shows the
+  publisher's changes, newest version first, including known issues. VPM tools use the version's
+  section in the tagged README or its GitHub release text. Desktop updates use their GitHub
+  release text. A version without notes still appears. Mentions and external links are removed
+  or made inactive. Longer notes continue on another card or message. If one bullet is too
+  large for an empty card, it ends at a word boundary with a link to the full notes. If even the first word is too long, the card shows the part that fits. Subsequent
+  bullets still appear. Nobody reviews the publisher’s wording before the bot posts it.
+- **Versions and links** shows each product with its version and official link. A saved choice
+  applies to every room. Select **Release notes** to include changes in an existing digest, then
+  use **Send now** to inspect the messages before posting.
 
 No AI writes anything in a digest. A version is shown as numbers and at most one known word
 such as `dev.15` or `rc.1`; build details and other suffixes are left out, and a product
@@ -100,6 +104,11 @@ day without news.
   for that id at every look at the tab; when the platform does not answer, the tab says that the
   name is the stored one. Discord rooms have a link that opens them. Telegram rooms have none, and
   none can be put together from an id. The id is what decides. Discord's readers are who may view the channel in its server.
+- Each digest can post up to five messages per room. When there is more, it shows the newest
+  versions first and reserves the final message for the next outstanding version’s link.
+  Remaining changes stay pending. A version spanning messages counts as delivered after the
+  last one succeeds. If the second message fails, the room keeps the first and resumes with
+  the remaining changes. If the platform answer is lost, check **Needs your answer**.
 - A version is announced once in a room. Deleting a release and publishing it again under
   the same version does not announce it again. A pre-release that becomes a stable release
   is announced as a stable release.
@@ -128,7 +137,15 @@ day without news.
   four requests for 220 releases. Every look at the tab and every **Refresh** is one reading for all
   rooms together, also while the digest is off. **Send now** takes one reading to show, one to check
   and one for each room that is posted. Each scheduled digest takes one for its room, and one more
-  each time it is prepared again. **Release notes** adds up to two for each new version of a tool. The
+  each time it is prepared again. **Release notes** adds up to two requests per new VPM
+  version. Scheduled rooms on the same backend share in-flight lookups and successful readings
+  for 24 hours. A missing README section and missing release text give a version-only entry.
+  Network failures, HTTP 5xx and rate limits defer only the affected versions. Other products post immediately, while older versions of the same product
+  keep their place. The worker retries pending notes and reserves the final ten minutes of
+  its six-hour posting window for the last reading. A version still unavailable then goes
+  out with its official link. Other errors, including an expired token, give a version-only
+  entry immediately. The server logs each fallback with its tool, version and reason.
+  **Send now** confirms the ready versions and leaves temporary failures for the scheduled digest. The
   tab says when the hour's limit is used up, and the digest waits until it starts again. When the
   list can never be read within it, the tab asks to connect GitHub for the account that owns the
   Orbiters VPM listing. Connect it before the first room.
@@ -143,7 +160,7 @@ Use a private channel first, then repeat steps 2 to 8 for the real one.
 1. Sign in as the owner, not through impersonation. Open **Updates** and refresh. Check that
    **Updates digest** is off and that no room is listed. Stop if a room you did not add is
    listed, if the switch is on, or if a setting does not survive a refresh.
-2. Under **What a digest says** keep **Versions and links**. Set **Daily time** to a time that is
+2. Under **What a digest says** select **Versions and links** for this first test. Set **Daily time** to a time that is
    still to come today and leaves you time for the steps below, and choose **Save time**; the button
    stays grey while the time is the saved one. Refresh and check the time and the time zone. **Do
    this again for every room you add**: a time that has passed today is due at once in a room that is tested later the same day.
