@@ -122,6 +122,13 @@ publish, up to eight page pictures at a time.
 
 ## 5. Publish
 
+Each package must work with the current Orbiters tools in the gallery you selected.
+The publisher checks the versions available there, including dependencies of other
+packages. A local development copy cannot satisfy a buyer's requirement. For example,
+when your asset requires Toolkit 0.5.22 and the listing stops at 0.5.21, release
+Toolkit first. Wait until it appears in that gallery's package list, then publish
+the asset again. A failed check leaves your draft available for another attempt.
+
 Confirm that you own the rights to everything the version distributes, or have
 permission to share it. Publishing is refused without this confirmation. **Also
 publish its listing on Orbiters** makes the asset page public on the website too; leave

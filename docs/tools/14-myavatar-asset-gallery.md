@@ -113,6 +113,13 @@ scene; imported project files stay until you clean them up.
 Gallery items show their version in **Clothes and accessories**. **Update** installs the
 newer version and removes the old one once the new one is verified.
 
+In the Mixer hierarchy, **Updating…** means the update is running. Choose **Answer**
+when My Avatar needs a decision. If a package blocks the update, choose **Details**
+to see which versions are required. My Avatar checks the listing again and offers
+a compatible upgrade when one is available. If the required version has yet to
+appear, wait for the publisher to release it, then choose **Check again**.
+Choose **Retry** after a failed download. Cancelling returns the row to **Update**.
+
 **Remove** takes the item off the avatar and keeps its imported files, so another avatar
 or scene that uses them is not broken.
 
