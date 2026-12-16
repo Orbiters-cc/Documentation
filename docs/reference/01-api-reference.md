@@ -30,6 +30,12 @@ Orbiters serves REST endpoints directly from the API host root. Use `https://api
 
 Optional auth means the endpoint can return richer data when a valid JWT is present.
 
+### Diagnostic delivery
+
+For `POST /bugs` with `tool` set to `N4N0`, generate a random UUID v4 when queuing a report. Send it as `deliveryId` using 32 lowercase hexadecimal digits without hyphens. Keep it through retries, including an anonymous retry after sign-out. Check reporting consent again before each attempt.
+
+A new report returns HTTP 201. If the connection drops after storage, retrying the same delivery returns HTTP 200 with `{"success":true}`. Both responses complete the delivery. Give a new occurrence its own ID even when the message and session match.
+
 ## Auth
 
 - `GET /auth/discord`
