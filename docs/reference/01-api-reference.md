@@ -36,6 +36,10 @@ For `POST /bugs` with `tool` set to `N4N0`, generate a random UUID v4 when queui
 
 A new report returns HTTP 201. If the connection drops after storage, retrying the same delivery returns HTTP 200 with `{"success":true}`. Both responses complete the delivery. Give a new occurrence its own ID even when the message and session match.
 
+### Public world details
+
+`GET /maps/worlds/:worldId` shares a lookup when several visitors request the same uncached world. Other lookups wait up to eight seconds for their turn. If the account stays busy, the service can return an older public copy or HTTP 503 when no copy is available. Private and hidden results are unavailable.
+
 ## Auth
 
 - `GET /auth/discord`
