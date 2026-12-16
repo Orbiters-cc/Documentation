@@ -19,14 +19,14 @@ restrict instances, issue bans or change SFW content rules.
 ## Data and decisions
 
 Separate Sequelize tables hold `AgeStatus`, `AgeEvidence`, `AgeAudit`,
-`VrchatConnection`, `VrchatLinkSession`, `VrchatFriendClaim`, `AgeDiscordPolicy`,
+`VrchatAccount`, `VrchatConnection`, `AgeDiscordPolicy`,
 `AgeDiscordObservation`, `VrchatServiceState`, `ManagedCommunity`, `CommunityManager`,
 `VrchatFriendAcceptance` and `VrchatAnnouncement` records. Startup creates missing
 tables without altering existing user columns or inferring age from old roles.
 Subsequent schema changes to these tables require explicit migrations.
 
 `AgeEvidence` is unique by user, source and source key. Manual and Furality
-decisions are staff-managed. VRChat requires the literal `18+` value from
+decisions are staff-managed. VRChat requires a verified link and the literal `18+` value from
 `ageVerificationStatus`; `ageVerified`, `verified` and hidden values do not qualify.
 Discord requires a trusted mapped role and a current, complete member snapshot.
 
@@ -61,9 +61,10 @@ Discord OAuth connection. No user token is requested through the age UI.
 ## Concurrency and service access
 
 User locks serialize decisions. Database uniqueness and an advisory lock protect
-VRChat association and reassignment. Claims consume their notification ID and
-their linking session in the same transaction. Expired linking sessions and
-consumed-notification records are removed after one day.
+VRChat association and reassignment. A presence claim cannot move an existing link.
+Background work on the same service account retries a busy lock after 50, 100,
+200, 400 and 800 ms outside the transaction. If the lock is still busy the job
+yields until its next tick. An operation that started and failed is still a failure.
 
 Service-account operations share a database lock, encrypted cookie jar and
 request pacing. Requests use a fixed HTTPS origin, ten-second timeout, no
@@ -72,13 +73,8 @@ minimum one-minute pause. Exceptions do not return provider credentials or raw
 HTTP configuration.
 
 The provider integration uses the community-documented VRChat API. Confirm its
-current behavior before changing endpoints or response handling. Pending friend
-requests are filtered locally by type and creation time because upstream filters
-do not reliably restrict them. Starting a linking session or explicitly refreshing
-requests retrieves one page of at most 100 notifications. Pipeline events add new
-requests to the saved list. Profile reads occur during explicit linking, staff
-association or profile refresh actions; candidate browsing uses saved names and
-pictures where available.
+current behavior before changing endpoints or response handling. The app requests a public profile to show the account
+before linking. Missing profile details do not prevent linking.
 
 ## HTTP surfaces
 
@@ -88,7 +84,9 @@ no-store`.
 
 | Prefix | Purpose | Permission |
 | --- | --- | --- |
-| `/age-verification/me` | Status, linking session, candidates, claim, refresh, unlink | Current human member |
+| `/age-verification/me` | Status, refresh, unlink | Current human member |
+| `/age-verification/me/accounts` | List accounts, set primary, unlink and report | Member or tool session |
+| `/age-verification/me/accounts/preview` and `/age-verification/me/accounts/claim` | Preview the account and link it on request | Member tool credential with app linking enabled |
 | `/age-verification/admin/users` | Search, status/history, manual evidence and review hold | Moderator, admin or owner |
 | `/age-verification/admin/users/:id/connection` | Associate, reassign or unlink a VRChat account | Admin or owner |
 | `/age-verification/admin/servers` | Directory, searchable history, policy preview/save, server and member refresh | Admin or owner |
@@ -123,22 +121,17 @@ bot access is unavailable. Membership history responses include avatar metadata.
 including when a snapshot is absent. It exposes no locations or credentials.
 The logo asset is from [Simple Icons](https://simpleicons.org/?q=vrchat).
 
-## Live linking and community accounts
+## Account links and community accounts
 
-`GET /age-verification/me/link-events?token=...` is an authenticated SSE stream
-bound to the member's unexpired linking session and the Orbiters service account.
-Only invalidation signals reach the browser; cookies and raw notifications do
-not. A signal reloads eligible candidates from saved state, never from VRChat.
-Streams close on expiry or disconnect, with a two-stream limit per user and
-surface. The browser reconnects automatically and falls back to reading saved
-state every 30 seconds while disconnected. **Refresh requests from VRChat** is
-the separate explicit provider action.
+Orbiters - N4N0 offers the local VRChat account while the member plays. **Yes,
+link it** records an unverified association. The preview says whether another
+member holds the link without identifying that member. The server checks again
+when saving. An account can hold five links and one can be primary.
 
-A successful claim atomically creates a durable friend-acceptance job. The worker
-checks that the association and service account still match, then accepts the
-request. Existing friendship counts as success. Unlinked claims are cancelled;
-temporary failures retry with backoff up to one hour. The minute scheduler takes
-up to five pending jobs per batch. No member credentials are involved.
+A presence link can personalize account summaries, avatar ownership labels and
+profile pictures. It cannot provide age evidence, move a link, authorize group
+management, receive event invitations or unlock private sharing. Existing
+verified links retain their status. Staff can review reports and reassign links.
 
 Community account keys are assigned by the server as `user:<Orbiters ID>`.
 The global Orbiters account uses `service`. Leadership is checked on every
@@ -181,8 +174,7 @@ updates. Cookie replacement, logout and deleted accounts close the old stream.
 Reconnects back off to two minutes with jitter; recognized authentication failures
 require an explicit reconnect instead of repeated login attempts.
 
-Profile and friend events patch the saved display fields and presence. Incoming
-friend requests populate the linking list directly. Group membership, role and
+Profile and friend events patch the saved display fields and presence. Group membership, role and
 announcement events invalidate affected snapshots when their payload is not
 complete enough to update them. Socket gaps also mark saved data stale; they
 never start background REST reconciliation. VRChat does not provide a complete,
@@ -219,5 +211,4 @@ developer or production database.
 
 Backend boots use `FAIL_FAST=true`, `EXIT_AFTER_DATABASE_INIT=true` and
 `SKIP_EXTERNAL_STARTUP=true`. Provider interactions in automated tests are
-stubbed; configuring a real service account and exercising email/TOTP and an
-incoming friend request remains a deployment acceptance step.
+stubbed; configuring a real service account and exercising email/TOTP remains a deployment acceptance step.

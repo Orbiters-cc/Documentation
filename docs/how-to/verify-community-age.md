@@ -21,36 +21,20 @@ Open **Account → Overview → Age verification** to see your result and source
 This feature records eligibility; it does not assign VRChat group roles or change
 access to meetup instances.
 
-## Link VRChat with a friend request
+## Link your VRChat account
 
-1. In **Account → Overview → Connections**, select **Connect VRChat**, then
-   **Start linking** to start a 15-minute linking session.
-2. Open the service account profile linked on the page. Send it a friend request
-   from your VRChat account.
-3. Keep the linking window open. Your profile appears automatically with an
-   animated reveal when the request arrives. Recent requests may also appear to
-   other members linking at the same time.
-4. Find your profile and select **It’s me**. This immediately links the account;
-   there is no second confirmation.
+1. Sign in to Orbiters - N4N0 and play VRChat on the same computer.
+2. Check the name and picture in the window or overlay. Select **Yes, link it**
+   to add the account you are playing with.
 
-You never enter your VRChat password or login code on the member linking page.
-Only one Orbiters account can be associated with a given VRChat account. A claimed
-request cannot be reused after unlinking. Orbiters accepts your claimed friend
-request automatically. Acceptance is queued and retried if VRChat is temporarily
-unavailable; your account connection remains saved.
+The question appears once per account on this computer. Choose **Not now** to
+dismiss it or **Don't ask again for this account** to hide future suggestions.
+You can still open **Settings → Linked VRChat accounts** while you play.
 
-**Listening live** means incoming requests are monitored in real time. During a
-connection interruption, the window reconnects and reads saved requests every
-30 seconds. This does not poll VRChat. Use **Refresh requests from VRChat** if an
-incoming request may have been missed. Start a new session if the 15-minute session expires.
-
-Connected Discord, Telegram and VRChat rows show profile pictures when their
-provider supplies one. The VRChat **Manage** button opens connection details.
-
-If you are already friends with the service account, cannot find your request,
-or selected the wrong profile, contact an Orbiters administrator through Discord.
-Provide your Orbiters user ID and VRChat profile link. Do not provide passwords
-or login codes.
+Play with another VRChat account to add it. You can have up to five. If another
+Orbiters account already has the link, **Yes, link it** checks again and leaves
+the link where it is if it is still taken. Choose **Report a problem with this
+link** if you need help.
 
 ## Understand the result
 
@@ -59,10 +43,10 @@ or login codes.
 - **Review required:** staff placed the account on review. New evidence does not
   automatically clear this hold.
 
-VRChat must expose its explicit **18+** result. A hidden badge or general age
-verification does not establish adulthood for Orbiters. You can refresh the
-linked account from **Connections → VRChat → Manage → Refresh profile**.
-The connection represents your VRChat identity even without a visible age badge.
+Linking in Orbiters - N4N0 does not verify your age. For an existing verified
+connection to count, VRChat must expose an explicit **18+** result. A hidden
+badge or general age verification is insufficient. You can refresh the linked
+account from **Connections → VRChat → Manage → Refresh profile**.
 Completed 18+ checks have no expiration date. The **Checked** date records when
 the source was observed; you do not need to repeat a check because time passed.
 Orbiters does not run scheduled VRChat profile polling. Explicit revocations,
@@ -76,7 +60,7 @@ independent valid source.
 
 ## Remove a connection
 
-In **Connections → VRChat → Manage**, select **Disconnect**, then confirm. This withdraws evidence from that VRChat
+In **Connections → VRChat → Manage**, select **Unlink**, then confirm. This withdraws evidence from that VRChat
 account while retaining other sources and any review hold. It does not remove a
 VRChat friendship.
 

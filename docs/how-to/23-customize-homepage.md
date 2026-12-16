@@ -198,9 +198,9 @@ Smaller windows open the full page directly. If you narrow the browser while a p
 
 Select **Verify** on the Age verification widget (or **View status** if already
 verified). The card expands into a window offering **VRChat linking**, **Trusted server role** and
-**Verify with an administrator**. VRChat opens the existing friend-request linking
-flow directly in the dialog; you do not need to visit Account or enter a password.
-The linked VRChat profile must have a verified 18+ status to supply age evidence.
+**Verify with an administrator**. The VRChat option explains how to link in
+Orbiters - N4N0 while playing. A new app link does not establish age. An existing
+verified connection needs VRChat's explicit 18+ status to count.
 
 For Discord, connect the account holding a qualifying role from a trusted server.
 An existing connection is recognized. Joining a server alone does not grant

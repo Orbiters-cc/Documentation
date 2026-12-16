@@ -77,9 +77,10 @@ automatically retry the same rejected role change on every worker pass.
 Other permission, session or unsafe-role errors pause synchronization. Correct the
 connection or permissions and rescan explicitly to resume.
 
-When someone later connects their VRChat identity, an unclaimed imported record
-merges into their signed-in account automatically. Staff can see **Automatically
-created from a VRChat group** in the member's verification details.
+Linking in Orbiters - N4N0 cannot take over an imported record or grant an
+18+ role. If the record belongs to you, report the link for staff review.
+Staff can see **Automatically created from a VRChat group** in the member's
+verification details.
 
 ## Connect your community account
 
