@@ -8,7 +8,7 @@ id: orbiters.myavatar.item-settings
 domain: myavatar
 type: how-to
 owner: orbiters-engineering
-lastVerified: 2026-10-24
+lastVerified: 2026-12-21
 relations: orbiters.myavatar.publish-to-gallery, orbiters.tools.myavatar-asset-gallery
 ---
 
@@ -105,7 +105,8 @@ Put the settings one after another in the `settings` list, separated by commas.
 ## 3. Test them
 
 Choose **Build package**: the report lists the settings it found, and says what is wrong
-with the file, for example an object that does not exist or a material that cannot be found.
+with the file, for example an object that does not exist, a material that cannot be found
+or a field it does not know (a misspelling, or one a newer Toolkit reads).
 A package with problems in its settings cannot be published until they are fixed.
 
 Then choose **Test on** to install the built package on your avatar as a buyer would. The
@@ -125,6 +126,79 @@ written: build the package from the prefabs in your project once to have the fil
 Keep the labels of your settings and options the same from one version to the next: when a
 buyer updates the item, My Avatar finds each setting by its label and keeps what they chose.
 
+## Items held in the hand or fitted to the body
+
+Some items need more than being dropped on the avatar: a prop held in the hand, a contact
+sized to the body. The same file can declare these needs. My Avatar does the work when the
+buyer adds the item, on the item's own objects and the avatar's bones only: nothing of
+yours runs in the buyer's project. Items that declare none of them are left as they are.
+They need Orbiters Toolkit 0.5.29 and My Avatar 0.11.11 or later; the package declares that
+Toolkit for you.
+
+### Held in either hand
+
+```json
+"heldInHand": {
+    "object": "Prop",
+    "handLength": 0.09,
+    "grip": [-0.02, -0.018, 0.006],
+    "scaleWithHand": ["Prop/Model"],
+    "moveWithHand": ["Prop/Tip"],
+    "desktop": { "object": "Desktop", "fromEyes": [0.13, -0.15, 0.3] }
+}
+```
+
+`Prop` carries a VRC Parent Constraint with two sources (three with `desktop`). My Avatar
+sets source 0 to the right palm, source 1 to the left palm (the grip mirrored) and source 2
+to the desktop anchor; your own animator chooses between them with the sources' weights, for
+example from `VRMode` or a choice of hand. The prop lies along the hand, from the wrist to
+the middle knuckle, its top on the thumb's side. `handLength` is the length of the hand you
+modelled it for: the objects in `scaleWithHand` are scaled, and those in `moveWithHand`
+placed, by how much larger the buyer's hand is. `desktop` names an object with its own VRC
+Parent Constraint, which My Avatar ties to the head bone, `fromEyes` metres away (right, up,
+forward, for an avatar whose eyes are 1.6 m up). It sits beside the held object, not above or
+below it. `grip` and `fromEyes` go up to 2 metres each way.
+
+### Fitted to the body
+
+```json
+"fitToBody": ["Hit receiver"]
+```
+
+Contacts (VRC Contact Receivers or Senders) made for an avatar whose eyes are 1.6 m up: My
+Avatar places each one upright from the avatar's feet and scales its position, radius and
+height with the avatar's eye height.
+
+### One of each at upload
+
+```json
+"keepOne": ["Hit receiver"]
+```
+
+A contact here is left out of the upload when the avatar already carries one doing the same
+over the same place with the same settings (kind, parameter, tags, filters, thresholds), from
+another item or from N4N0. It works for spheres and capsules; other shapes are always kept. Only a contact that works in the upload, shown and enabled, makes another one go;
+of two items that declare it, the first on the avatar stays. So two items never report the
+same touches twice, and the avatar never loses its only one.
+
+### A choice that changes the item's controller
+
+```json
+{
+    "label": "Hand",
+    "type": "choice",
+    "choices": [
+        { "label": "Right", "controllers": [{ "object": ".", "controller": "Prop.controller" }] },
+        { "label": "Left", "controllers": [{ "object": ".", "controller": "Left hand/Prop.controller" }] }
+    ]
+}
+```
+
+`object` has a VRCFury Full Controller. Choosing an option makes the Full Controller play
+that option's controller instead of another option's. So every option names its controller
+for that object, and one of them is the controller the prefab comes with; a switch needs one
+in both `on` and `off`. The package takes every controller the file names.
+
 ## Reference
 
 ### The file
@@ -133,6 +207,9 @@ buyer updates the item, My Avatar finds each setting by its label and keeps what
 | --- | --- |
 | `schema` | `1`. |
 | `settings` | The settings, in the order the card shows them. |
+| `heldInHand` | Optional: the object held in the hand, and how it is sized (below). |
+| `fitToBody` | Optional: contacts placed and sized to the avatar's body. |
+| `keepOne` | Optional: contacts an upload leaves out when the avatar already carries the same one. |
 
 ### A setting
 
@@ -155,11 +232,24 @@ buyer updates the item, My Avatar finds each setting by its label and keeps what
 | `materials` | Material changes: `renderer` (an object with a renderer), `slot` (its material slot, from 0) and `material`. |
 | `blendshapes` | Blendshape values: `renderer` (an object with a skinned mesh), `name` and `weight` (0 to 100). |
 | `picture` | Optional picture of the option, shown on the card. |
+| `controllers` | Controller changes: `object` (an object with a VRCFury Full Controller) and `controller` (the controller it plays with this option). |
+
+### Held in the hand
+
+| Field | Meaning |
+| --- | --- |
+| `object` | The object the hand holds, with a VRC Parent Constraint: source 0 right palm, 1 left palm, 2 desktop anchor. |
+| `handLength` | The length in metres, wrist to middle knuckle, of the hand the item is made for, such as `0.09`. |
+| `grip` | Where the object sits from the middle of the right palm, in metres: x right, y towards the thumb, z towards the fingers. Mirrored for the left hand. |
+| `scaleWithHand` | Objects scaled with the hand's size. |
+| `moveWithHand` | Objects placed with the hand's size, never scaled. |
+| `desktop` | Optional: `object` (with a VRC Parent Constraint tied to the head) and `fromEyes` (right, up, forward in metres, for eyes 1.6 m up). |
 
 ### Paths
 
 - **Objects** are paths below the prefab's root, as the Hierarchy shows them, with `/`
-  between levels: `Hood`, `Coat/Hood`. An empty path, or `.`, is the root itself.
+  between levels: `Hood`, `Coat/Hood`. An empty path, or `.`, is the root itself. A path
+  never goes above the root: `..` is refused.
 - **Assets** (materials and pictures) are paths from the settings file's folder, such as
   `Materials/Red.mat` or `../Shared/Red.mat`. A full `Assets/…` path or `guid:` followed by
   the asset's GUID also works.
