@@ -66,8 +66,7 @@ with **Got it** and **Turn off**; nothing is sent before that card has been show
 and a choice already made with **Advanced Settings > Share MCB diagnostics** is
 kept. The switch stays there. Sharing covers diagnostics emitted through MCB's own
 logger; it does not subscribe to the global Unity console. Console visibility and
-sharing are separate settings. The default minimum severity is Warning. My Avatar
-and ReFit keep their opt-in.
+sharing are separate settings. The default minimum severity is Warning.
 
 Messages and stack traces are capped and scrubbed for recognized credentials,
 URLs, email addresses and filesystem paths. The current authentication token is
@@ -83,30 +82,34 @@ Additional reports are dropped while the queue is full. Turning sharing off clea
 queued reports and aborts the current request. Reports already received by the
 server are unaffected by disabling future sharing.
 
-### ReFit and My Avatar
+### ReFit, My Avatar and Mixer
 
-ReFit releases after 0.7.0 and My Avatar releases after 0.9.10 add the same
-opt-in reporting. It is off by default and follows MCB's rules: the same
-redaction, queue size, one-minute duplicate folding, request spacing and timeout,
-and a default minimum severity of Warning.
+These tools report the same way, through one reporter in Orbiters Toolkit: on until
+the person turns it off, with a card that says so once per computer, and nothing
+sent before that card was in view. The redaction, queue size, duplicate folding,
+request spacing and timeout are the same.
 
-- **ReFit:** open ReFit's **Settings** page and use the **Diagnostics** card:
-  **Share ReFit diagnostics** and its **Send from** level (Info, Warning, Error or
-  Exception).
+- **ReFit:** open ReFit's **Settings** page and use the **Diagnostics** card.
 - **My Avatar:** open the Orbiters settings window and use the
-  **My Avatar · Diagnostics** card: **Share My Avatar diagnostics** and **Send from**.
+  **My Avatar · Diagnostics** card.
+- **Mixer** (since 0.3.6): open the Orbiters settings window and use the
+  **Mixer · Diagnostics** card. One switch covers Mixer, the Mixer Hierarchy and
+  Project, the Mixer console and Mixer Git. The card that announces it is in the
+  Mixer window and in the Mixer Hierarchy. The names of objects, assets, scenes,
+  avatars and branches are removed from Mixer's messages.
 
-These tools have no logger of their own, so their reporters read the Unity console
-and keep only entries raised by the tool's own code. Unity's logs, other packages'
-logs and the tools' tests are never sent. When Orbiters cannot be reached,
-sending pauses for two minutes.
+Each has a **Send from** level (Warning, Error or Exception). The reporter reads the
+Unity console and keeps only entries raised by the tool's own code. Unity's logs,
+other packages' logs and the tools' tests are never sent. A tool also sends a short
+note when something you asked for ends, such as a fit, an install or a commit, with
+counts and durations. When Orbiters cannot be reached, sending pauses for two minutes.
 
 <audience include="dev">
 
-Reports reach `POST /bugs` tagged `tool: "MCB"`, `"ReFit"`, `"My Avatar"` or,
+Reports reach `POST /bugs` tagged `tool: "MCB"`, `"ReFit"`, `"My Avatar"`, `"Mixer"` or,
 from the desktop app Orbiters - N4N0, `"N4N0"`. The backend normalises tool
 names (`services/issueTools.js`: `refit` → `ReFit`, `myavatar` → `My Avatar`,
-`my custom base` → `MCB`, `Orbiters - N4N0` / `orbiters-n4n0` / `n4n0` →
+`my custom base` → `MCB`, `orbiters.mixer` → `Mixer`, `Orbiters - N4N0` / `orbiters-n4n0` / `n4n0` →
 `N4N0`). A tool signed in sends its own credential
 (`Authorization: Bearer orbit-…`) and the report is linked to the member.
 
@@ -127,7 +130,7 @@ limit is the server's 1 MB.
 `/admin/bugs`, its counts and the issue chart accept `tool`, `kind`
 (`log`/`event`), `session` and `userId` filters; the list also takes
 `order=oldest`. **Admin → Issues** shows them as the **All tools / MCB / ReFit /
-My Avatar / N4N0** switch next to the status switch, a **Kind** choice in the
+My Avatar / Mixer / N4N0** switch next to the status switch, a **Kind** choice in the
 filter popover, and **This run** / **All from …** links in a report's detail,
 which also shows the tool's context, its packages and the trail as a timeline.
 Similar reports of one run (same text but for numbers and quoted names) fold
