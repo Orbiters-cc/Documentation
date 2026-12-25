@@ -8,13 +8,13 @@ id: orbiters.refit.validation-performance
 domain: refit
 type: reference
 owner: orbiters-refit
-lastVerified: 2026-10-16
+lastVerified: 2026-12-25
 relations: orbiters.tools.refit-operating-contract
 ---
 
 # ReFit Validation and Performance
 
-This describes the local development implementation. See the [ReFit Operating
+This describes ReFit 0.9.0. See the [ReFit Operating
 Contract](/documentation/orbiters.tools.refit-operating-contract) for the creator-facing workflow.
 
 ## Execution Contract
@@ -47,10 +47,15 @@ including partial output reported on failure; the service cleans up failed outpu
 
 ## Settings and Integrations
 
-`ReFitSettingsPresets.ApplyTightness(settings, value)` shares the wizard clearance
-policy with integrations (`0` loose, `1` tight). Primary and transferred-shape
-smoothing remain independent. Advanced **Garment type** accepts `Auto`, `UpperBody`
-or `Other`; automatic upper-body inference no longer uses avatar ancestor names.
+`ReFitSettings.tightness` (0 to 1) is the one setting for how close clothing sits. At `.5` it keeps the
+room it was made with, towards 0 it gets a little more, towards 1 it gives up part of it, never through the
+skin or a garment under it. The window's **Fit** choice and the controls of My Avatar and MCB set this value.
+
+ReFit 0.9.0 removed the settings of the passes it replaced. `ReFitSettingsPresets`, `ReFitClothingDetection`,
+`ReFitDeclip`, `inpaintSkinningChange`, `extraBoneWeightThreshold` and the fields for clearance, Fix clipping,
+offset mode, garment type and the refit's own smoothing no longer exist. `RefitJob.FixClipping` of Orbiters
+Toolkit still compiles and has no effect. `transferWeights` applies to every mesh refit, also when the
+clothing keeps its armature.
 
 Avatar Gizmos come with Orbiters Toolkit. `ReFitXRayIntegration` registers the projection-ray
 and welded-group toggles with the Toolkit's `XRayExternalGizmoRegistry`.
@@ -63,162 +68,58 @@ mismatched provenance causes recomputation, not reuse of potentially stale outpu
 
 ## Geometry and Performance
 
-### Body Registration and Cloth Fit (0.6.0)
+The package's `Documentation~/DESIGN.md` explains the algorithm and `Documentation~/VALIDATION.md` holds the
+measurements for each garment. This is the outline:
 
-Between two bodies, `ReFitBodyRegistration` lays the source body onto the target
-(starting where the skeletons put it, then a Laplacian-regularized non-rigid
-registration in ten passes from stiff to loose), and `ReFitClothFit` moves each
-clothing point with the registered skin around it and drapes the fabric out of the
-target skin it covered on the source. On the reported outfits, the Novabeast latex
-catsuit on the Hypernova went from 422 spikes over 5 mm (66 mm at worst) to 45
-(15 mm) with five shapes, in 11 s instead of 17 s; the LunaVRC turtleneck and
-sweater on the Ultinova from 810 and 720 spikes to 354 and 193. When more than 2 %
-of the target's skin under the clothing is out of the registration's reach (the
-sculpted FBX fixture: 8 %), the earlier projection passes run instead. Per-case
-numbers are in the package's `Documentation~/VALIDATION.md`.
+1. `ReFitBodyRegistration` lays the source body onto the target. Registered bodies are kept in memory and in the
+   project's `Library/ReFit`, so other garments between the same bodies skip this step.
+2. `ReFitClothFit` fits the clothing as one elastic surface held over the skin it covered. Body shapes are
+   solved the same way from the fitted clothing. There is no second fitting path to fall back to.
+3. The clothing takes the skin weights of the skin it lies on. Loose cloth, bones only the clothing has and
+   pieces that move as one keep their own.
+4. The avatar's joints are bent on hidden copies. Where skin comes out from under the clothing, the fabric is
+   drawn into the hollow or lifted at rest.
 
-### Concurrent Shape Transfer (local, unreleased)
+Every body is fitted at the size of a person, so lengths in the settings refer to an avatar of ordinary height.
 
-Independent blendshape frames use up to eight CPU workers (half the logical CPU
-count by default, at least one). Each worker owns its frame arrays and diagnostic
-output; snapshots, spatial indices and body-coverage supports are read-only.
-Diagnostics and mesh frames are merged in input order. `new ReFitEngine(1)` runs
-frames sequentially for comparison. Inner garment dependencies remain sequential.
+Independent body shapes run on up to eight workers (half the logical processors by default). `new ReFitEngine(1)`
+runs them one after another for comparison. Results are merged in input order and are the same either way.
 
-Body-support queries run in parallel and are collected in vertex order. Coverage
-rest lengths and reference normals are calculated once per frame instead of
-repeatedly inside smoothing. A constraint pass that changes nothing skips its
-remaining identical repetitions; correction budgets and maximum iterations are
-unchanged.
+### Measured Against 0.8.4
 
-On the local 20-logical-CPU workstation, a fishing-shorts stress case transferring
-all 22 body shapes took 89.87 seconds before the changes and 29.76 seconds with
-four workers and cached constraint geometry. All 71 existing/generated shapes
-had exactly matching vertex deltas. These engine-only timings include staging
-and baking, but exclude saving a generated asset and the outfit's other garments.
+Nine garments, both versions run in turn on the same computer:
 
-The complete three-piece fishing outfit, using My Avatar's 35 relevant shape
-transfers and inside-out layer ordering, completed uncached in 52.67-53.67 seconds,
-including application and saving. The final optimization preserved all 182
-existing/generated shapes across those three meshes exactly, along with their
-base vertices and skin weights. This workload still exceeds a 30-second total-fit
-target; it must not be described as a ten-second full-outfit fit. Repeating the
-unchanged outfit through the normal result cache took 0.37 seconds (three cache
-hits).
+| | 0.8.4 | 0.9.0 |
+| --- | --- | --- |
+| Processor time | 80.6 s | 37.0 s |
+| Clock time | 74.2 s | 30.5 s |
 
-The actual My Avatar original-body placement took 0.39 seconds. A separate cold
-backup-model import took 10.01 seconds and preserved body vertex/bone counts.
-Preparation bypasses the proximity map when MCB already supplies the body; a
-pending fallback detection reports an error after 20 seconds. Unity's synchronous
-model importer is not preempted by that timeout.
+The gain differs by garment: three of the nine still need 52 to 58 % of the former processor time.
 
-Regression coverage includes sequential/parallel multi-frame equivalence,
-concurrent/reentrant spatial queries, cancellation before mesh application,
-shape ordering, additive coverage, dense body peaks, layered clothing and
-restoration of temporary fitting poses. These are local verification results,
-not a published package release or a universal runtime guarantee.
+Skin covered at rest and bare in a pose, summed over the 38 garments of the regression suite:
 
-### Lower-Torso Blendshape Transfer
+| Pose | 0.8.4 | 0.9.0 |
+| --- | --- | --- |
+| Crouch | 9356 cm² | 1056 cm² |
+| Squat | 13156 cm² | 1760 cm² |
+| Legs spread | 1779 cm² | 915 cm² |
+| Knees and hips bent | 7873 cm² | 785 cm² |
 
-The September 21 local fix bypasses upper-body hem damping for direct shape
-transfers where source and target are the same avatar. The fitting heuristic
-previously suppressed most of the tanktop's Belly motion. The transfer must carry
-the complete authored displacement, including its tangential components;
-clearance correction cannot recover a large motion removed by the hem restraint.
-Source-to-target conversion keeps its existing hem damping. Primary fitting and
-all clearance correction limits are unchanged.
+Some counts rose: clothing lying more than 3 mm inside the body at rest and with body shapes, and places where skin
+weights change abruptly. `VALIDATION.md` gives the reasons, and the package README lists the flaws that still show.
 
-The transfer settings identity includes an algorithm revision so previously
-cached damped deltas are recomputed. Valid binding provenance remains reusable.
-Previously saved meshes still require regeneration from their original inputs.
+### Report Codes
 
-`ReFitDeterministicTestRunner.TransferredBelly_FollowsLowerTorsoInAllAxes()` checks
-actual Unity `BakeMesh` positions against an analytic lower-torso expansion at
-0, 25, 50, 75 and 100 percent. It covers blendshape-only and mesh-plus-blendshape
-modes with source equal to target and clothing nested under that target, including
-a rotated FBX-style mesh basis. It checks outward, sideways and downward motion.
-The test fails with the former damping and passes with the fix.
-The full local deterministic suite reports 65 passed, two explicit scene/build
-skips and no failures; existing regression thresholds are unchanged.
+| Code | Meaning |
+| --- | --- |
+| `cloth-fit-limited` | Skin still shows more than 3 mm through its fabric after the fit or a body shape |
+| `surface-coverage-limited` | The garment still lies inside a garment worn under it |
+| `bending-covered` | How much skin the bent poses showed, and how much was covered |
+| `bending-not-covered` | Why the bent poses were not looked at |
+| `mesh-broken` | A mesh has positions that are no numbers; the refit is refused |
+| `blendshape-broken`, `blendshape-failed` | One body shape was skipped; the rest was fitted |
 
-Original-input replays also compare the hoodie against the original-code control:
-base vertices, topology, bindposes, weights and all generated shape data match
-exactly. Its existing rear-triceps clipping remains visible. The glowstick control
-also matches, with all 24 authored shapes and 24 closed rings retained; final
-triangles show no collapsed/reversed faces or within-ring intersections at the
-five checked weights.
-
-For the tanktop, inspect fresh Unity `BakeMesh` geometry through offscreen Unity
-cameras at the same five weights. Editor captures can otherwise show stale GPU
-skinning after mesh replacement. Independent nearest-surface and volume checks
-found no new penetrations deeper than 1 mm among sampled vertices and triangle
-centers after the fix. This is sampled evidence, not a complete collision proof.
-Normal-turn and edge-stretch counts alone are not acceptance tests for a large
-authored Belly expansion; inspect the flagged region and the rendered silhouette.
-
-### Closed Tube Preservation
-
-The local implementation adds `settings.preserveClosedTubes` (default `true`) and the Advanced
-**Preserve closed tubes** toggle. Recognition uses welded closed genus-one topology, an approximately planar
-loop and a thin cross-section. It does not depend on names or a component being smaller than its neighbors.
-Non-matching meshes retain the cloth path; this is not a general rigid-prop solver.
-
-Detected rings use nearest-surface correspondence without a skin-facing normal constraint on individual tube
-faces. Configured body-region policies remain in use. A low-frequency periodic centerline field transports
-original cross-sectional offsets. Its coupled contact constraints replace independent cloth clearance pushes
-on those groups. `tube-contact-unresolved` warns above 1 mm sampled residual; the residual is explicitly not
-a full collision test. Projection debug notes identify the tube policy and preserve fallback/unbound notes.
-`tube-geometry-invalid` rejects over-8x edge strain, collapsed faces and folds relative to the transported local
-frame. The service does not apply or save an unsuccessful result. This guard does not replace intersection tests.
-
-The binding/settings identity changes invalidate old transfer metadata. Existing output mesh files and MCB
-version snapshots are not regenerated automatically. Refit the original accessory to obtain new geometry.
-
-The September 10 Unity validation passed 64 deterministic checks, with two explicit opt-in scene/build skips
-and no failures. Both authored FBX fixtures and existing Hoodie checks passed. New analytic rings cover equal
-component sizes, thickness, transformed/scaled input, zero deformation, different A/B default radii, open cloth rejection, complete engine
-output, batch consistency and five intermediate slider weights. Standalone compilation passed with other
-Orbiters/project assemblies excluded. Existing regression thresholds remain unchanged.
-Private results also passed Unity mesh serialization round trips and preservation of original skin weights.
-All 24 authored glowstick shapes individually preserve world geometry within 0.001 mm with generated shapes
-disabled. The Hoodie has 0.009156 mm original-to-output authored-shape drift from pose baking, identical in the
-feature-enabled and feature-disabled controls; it is not claimed to have zero original-to-output drift.
-
-Private camera renders were inspected from front, three-quarter, arm, leg and rear shoulder. The glowstick
-spikes/ribbons disappeared. All 24 loops have no within-ring self-intersections, reversed or collapsed triangles
-at the sampled weights. Maximum edge stretch dropped from 66.615x to 2.488x; 148 triangles still exceed 2x around
-strongly changing lower-leg geometry. Separate rings still overlap, as they do in the original accessory.
-Nearest-surface vertex/triangle-center checks, cross-checked against solid-angle winding, confirmed no new
-outside-to-inside penetration greater than 1 mm. This is finite sampling, not continuous collision detection.
-
-The Hoodie produces no detected tube components and its output with preservation enabled/disabled agrees
-within 0.001 mm. An existing rear-triceps clipping spot remains visible and unchanged. This change must not be
-described as fixing that separate limitation. The private replay keeps the accessory under a copied target
-avatar; a standalone clone would take a different staging path and invalidate the comparison.
-
-Paired engine-only trials measured 4.22-4.47 seconds with preservation versus 4.05-4.18 seconds without for one
-shape, and 10.97-11.10 versus 10.58-10.88 seconds for seven available body/face shapes. Single/batch muscle deltas
-matched exactly. No native/GPU dependencies were added. These are local quality/performance results, not a release.
-
-`ReFitTubeTests.RunOrThrow()` is public-fixture-only and included in the deterministic runner.
-`ReFitAccessoryValidation.RunGlowsticks()`, `RunHoodie()` and `BenchmarkGlowsticks()` are explicit private-scene
-checks requiring MCB and graphics support. Their PNGs/reports stay under `Temp/ReFitTests/accessories`; do not
-commit private models or renders. Offscreen cameras do not require desktop interaction.
-
-### Shared Geometry Work
-
-Source/target BVHs and bindings are shared within an operation. A deformed-body
-index is built once per clearance pass and reused by guards/final measurement.
-Final penetration is measured after all corrections; overwritten intermediate
-measurements are removed. BVH queries use a query-local bounded stack and subranges
-sort in place, avoiding recurring allocations without shared mutable query state.
-Native plugins and GPU kernels are not part of this implementation.
-
-Staging evaluates whether source-joint snapping actually improves a standalone
-garment's alignment. It samples up to 512 vertices before/after snapping; if both
-mean and P95 body distance worsen by more than 1 mm, it preserves the authored scene
-pose. This prevents an extra accessory joint from folding an already fitted mesh.
-It does not establish a universal exact-fit guarantee.
+A report without a warning is not proof that nothing clips. Look at the result with the poses and body shapes you use.
 
 ## Running Validation
 
@@ -243,11 +144,14 @@ multiple shapes, without driving the MCB UI or a complete version-application fl
 Standalone compilation writes `Temp/ReFitTests/standalone/result.txt`; this does not
 replace a fresh-project package-resolution test.
 
-The 2026-09-05 local run reported 62 passed, 2 explicitly skipped, and no failures.
-It included both authored FBXs, private clothing regressions, lifecycle/rollback
-checks and the multi-shape public service contract. This result does not establish
-universal fitting accuracy; visual clipping and authored-reference outliers are
-separate from regression parity.
+`ReFitRegressionSuite.Start(label, only, settings, render)` refits the 38 private garments, or the comma-separated
+case names in `only`, and writes one row of measurements for each to `Library/ReFitTests/regression/`. Compare those
+rows with an earlier label, then look at the rendered images: several visible faults did not move the numbers, such as
+clothing placed beside its avatar or the inner side of fabric showing.
+
+These deterministic checks did not pass for 0.9.0: the inserted-joint comparison (mean 0.0256 against a
+limit of 0.01), a hanging lace (12.4 against 12 mm), a one-piece at rest (71 against 60) and the dense-peak
+check, which 0.8.4 fails the same way.
 
 Private audit/benchmark artifacts stay under `Temp/ReFitBenchmarks`. Capture needs
 graphics support. Engine timings exclude scene saving and debug snapshot overhead;

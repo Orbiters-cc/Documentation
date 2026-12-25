@@ -8,7 +8,7 @@ id: orbiters.development.unity-package-releases
 domain: operations
 type: how-to
 owner: orbiters-engineering
-lastVerified: 2026-10-03
+lastVerified: 2026-12-25
 ---
 
 # Publish Unity package releases
@@ -42,6 +42,16 @@ Other `package.json` edits can start the workflow, but the release jobs are skip
 when the version is unchanged. Pushes to other branches and tag pushes do not
 start automatic releases. Pushing only the workflow configuration does not release
 the current package version retroactively.
+
+## ReFit 0.9.0, 25 December 2026
+
+| Package | Version | Main changes |
+| --- | --- | --- |
+| ReFit | 0.9.0 | One elastic fit, skin weights from the body, skin covered at bent joints, faster fitting |
+| My Avatar | 0.11.14 | Fit card without the Fix clipping switch |
+
+MCB and My Avatar accept ReFit 0.8.0 or newer below 1.0.0, so neither has to be updated for it.
+Toolkit did not change; its `RefitJob.FixClipping` has no effect with ReFit 0.9.0.
 
 ## Coordinated avatar-tool updates, 3 October 2026
 

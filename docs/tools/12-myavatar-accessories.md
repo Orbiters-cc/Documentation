@@ -8,7 +8,7 @@ id: orbiters.tools.myavatar-accessories
 domain: myavatar
 type: how-to
 owner: orbiters-engineering
-lastVerified: 2026-10-16
+lastVerified: 2026-12-25
 ---
 
 # Add accessories and clothes with My Avatar
@@ -217,39 +217,23 @@ separate from the armature-alignment **Cancel** action.
 
 ## Coverage for clothing from another base
 
-The local, unreleased update requests additional coverage repair for pants,
-shorts, trousers, hoodies, jackets, shirts and underwear when recorded armature
-fitting changed the rig dimensions, or creator metadata identifies the original
-base. A different pose or placement alone does not trigger it. Recognition checks
-the garment objects and meshes inside an outfit pack as well as a standalone
-item's name. Bundled props do not opt in just because a neighboring mesh is clothing.
+My Avatar tells ReFit when clothing was made for another base: recorded armature
+fitting changed its size, or the creator's metadata names the original base. ReFit
+then fits it around the body first, so fabric that sank into the body as placed
+comes out of it.
 
-After normal ReFit, the pass expands clipped fabric and spreads its movement
-through neighboring vertices. It checks both cloth vertices and triangle
-interiors, lets cuffs and waistbands expand with the surrounding fabric, and
-relaxes folded triangles without pulling their outward movement back into the
-body. Small closed details retain their shape; the head region stays outside
-this body-clothing pass. Small open fabric panels can still deform; they are not
-treated as rigid buttons just because they are separate pieces. Source meshes,
-topology and skin weights are preserved.
+Since ReFit 0.9.0, covering the skin is part of every fit. The fit card of
+My Avatar 0.11.14 therefore has no **Fix clipping** switch any more. The question
+**How close should it sit?** stays: **Balanced** keeps the room the clothing was made with.
 
-For a cross-base garment skinned to both thighs, fitting with the existing
-armature uses a temporary star stance on hidden copies. This separates the inner
-thigh surfaces while the crotch is fitted. The generated movement is converted
-back into the clothing's original pose; the scene avatar's stance is not changed.
+The refitted clothing also takes the skin weights of the skin it lies on, so it follows
+the body in a crouch or a wide stance. Skirt and hood physics keep their own weights.
+Outer layers, such as a jacket over a shirt, are fitted after the inner garments and
+over their body shapes.
 
-Recognized outer layers, such as a jacket over a shirt, are fitted after the
-inner garments. Their coverage checks include those fitted inner surfaces and
-their body blendshapes, so expanding the shirt does not simply push it through
-the jacket. Each transferred shape preserves the achieved base clearance instead
-of repeating the same base repair in every additive shape. Cached results include
-the inner garments' meshes and poses.
-
-Inspect the result with the poses and body shapes you use. Coverage has movement
-and geometry limits, and complex layering or very different garment construction
-can still need a creator's adjustments. Existing generated meshes are not
-rewritten automatically; refit them again or restore and re-add the clothing.
-These changes are local and have not been published as package releases.
+Inspect the result with the poses and body shapes you use. Very different garment
+construction can still need a creator's adjustments. Clothing refitted earlier keeps its
+mesh: cancel the refit or add the clothing again, then refit it.
 
 ## Accessories that need more setup
 

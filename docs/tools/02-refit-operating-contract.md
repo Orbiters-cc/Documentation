@@ -8,7 +8,7 @@ id: orbiters.tools.refit-operating-contract
 domain: refit
 type: reference
 owner: orbiters-refit
-lastVerified: 2026-10-16
+lastVerified: 2026-12-25
 relations: orbiters.tools.mcb-operating-contract, orbiters.tools.mixer-git-operating-contract, orbiters.tools.avatar-gizmos-operating-contract
 ---
 
@@ -74,10 +74,44 @@ VRCFury toggles (blendshape actions on the body or on every renderer) and Modula
 Shape Changers, and fits with them on both bodies, so a turtleneck that hides the chest
 fluff is fitted over the shrunk chest.
 
-Between two different bodies, ReFit lays the source body onto the target, moves the
-clothing with the skin under it and drapes it over the target like cloth; body shapes
-are draped the same way. Bodies sculpted far beyond the base are fitted by the earlier
-projection passes.
+Between two different bodies, ReFit lays the source body onto the target, then fits the
+clothing as one elastic surface held over the skin it covered. Body shapes are fitted the
+same way. Tufts, feathers and horns lie wholly over or wholly under the fabric, as the
+clothing was made.
+
+## How close clothing sits
+
+**Fit** has one meaning everywhere. **Balanced** keeps the room the clothing was made with,
+**Loose** gives it a little more and **Snug** takes part of it away, never through the skin
+or a garment under it. The choices in My Avatar and MCB's slider set the same value.
+
+ReFit 0.9.0 has no Clearance, Fix clipping, Offset mode or Garment type settings any more.
+Covering the skin is part of every fit.
+
+## Clothing in movement
+
+A refit gives the clothing the skin weights of the skin it lies on, also when it keeps its
+own armature. Loose cloth, bones only the clothing has (skirt or hood physics) and pieces
+that move as one, such as a button, keep their own.
+
+ReFit then bends the avatar's joints on hidden copies and looks for skin that comes out
+from under the clothing. There it draws the fabric in or lifts it a little. The pose of the
+avatar in the scene does not change.
+
+## Refitting again after an update
+
+Fits kept from an earlier ReFit version are not reused. Clothing already in the scene keeps
+its old mesh: restore the original clothing, then refit it.
+
+## Known flaws
+
+- Small spots of skin can show in a deep crouch or squat, mostly at the crotch and inner
+  thighs of trousers and shorts.
+- With **Replace armature** on, put the original avatar and yours at the same place first.
+  Otherwise the clothing stays where the original avatar stands.
+- A long part the original body lacks, such as a horn, can keep its tip outside the clothing.
+
+The package README has the complete list.
 
 Use `ReFitService.Validate(request)` to stage and diagnose a request without
 changing assets. Use `ExecuteCoroutine` for editor UI so geometry work does not
@@ -88,86 +122,18 @@ When MCB invokes ReFit, the default base is model A, the applied custom base is
 model B, generated files are committed through Mixer Git, and reset must restore the
 original meshes after a Unity restart.
 
-<alpha>
-## Belly and Other Lower-Torso Shapes
+## Clothing not made for this exact avatar
 
-When clothing already fits the target avatar, the local fix lets transferred body
-blendshapes carry the lower part of a top with the body. Previously, the hem
-restraint used for fitting clothing between different avatars also reduced direct
-Belly transfers, leaving the tanktop inside the expanded belly. Direct transfers
-now retain the full shape motion, including sideways and downward movement.
-Source-to-target fitting and clearance protections retain their existing behavior.
+The wizard asks which avatar the clothing was made for. Clothing made for another one is
+usually placed roughly over the body and already sinks into it. ReFit then fits it around
+the body first and refits it from there. Garments of one outfit are fitted from the inside
+out, so a jacket lies over the shirt already fitted under it.
 
-Revert the previous ReFit result to its original input before generating it again.
-Existing saved meshes are not rewritten automatically. This fix is not released.
-
-## Closed Tubular Accessories
-
-The local development implementation enables **Preserve closed tubes** in Advanced settings by default,
-including MCB requests. It recognizes closed, approximately planar tubular rings and fits a shared centerline
-while preserving their cross-sectional offsets. Inward-facing tube faces do not force correspondence to a
-distant body surface. Open clothing continues to use its existing surface-fitting workflow.
-
-This targets thin ring artifacts, not arbitrary rigid props or general collision repair. Existing clipping
-and intersections between separate rings can remain. Inspect a result that reports `tube-contact-unresolved`;
-the sampled contact correction did not converge within 1 mm. Regenerate an old ReFit result to use this logic:
-saved output meshes and MCB version snapshots are not rewritten automatically. This change is not released.
-</alpha>
-
-<alpha>
-## Optional body coverage after fitting
-
-The local 0.5.2 API adds `ReFitSettings.coverDifferentBaseBody` (default `false`).
-My Avatar uses it for identified body clothing fitted across different rig
-proportions. The Toolkit request carries `CoverDifferentBaseBody`; it participates
-in cache identity so a normal result cannot satisfy a coverage request.
-
-The pass follows the normal primary deformation and closed-tube correction. It
-adds dense body support for triangle interiors, smooths the added displacement,
-limits neighboring displacement differences, and protects openings, the head
-region and closed tubular pieces. Generated body shapes receive the corresponding
-coverage constraints. It leaves armature replacement and weight-transfer choices
-to the caller; My Avatar keeps the existing skeleton and skin weights.
-
-`surface-coverage-limited` reports unsatisfied constraints after bounded correction.
-This is a support diagnostic, not proof of mesh intersections or a claim that all
-poses are clipping-free. Inspect exterior renders and the actual body shape
-combinations, including the original input and previous output. The change is
-implemented locally and has not been published.
-</alpha>
-
-<alpha>
-## Assets not made for this exact avatar
-
-After **Tightness**, the wizard asks whether the asset was made for this exact avatar. Clothing from another avatar is
-usually placed roughly over the body: it already sinks into it before a body blendshape makes that worse.
-
-- **Yes** keeps the previous behaviour: the asset fits as it is and ReFit only adds the blendshapes (or moves it to
-  another base).
-- **No** turns on the body coverage pass above. For an asset on its avatar, ReFit also refits the mesh onto the same
-  body, from where it was placed (`MeshAndBlendshape` with the target as source): clipping is removed as it is (the
-  refit shape at 100) and in each transferred blendshape. A part that already has a refit starts again from its
-  original mesh.
-- When the asset's object under the avatar holds other meshes, the summary offers **Refit its outfit with it** (on by
-  default): every part is refitted, innermost first. The order comes from the geometry (which part is closer to the
-  body where both cover it), not from names. Only the last part saves the outfit prefab.
-
-`ReFitSettings.coverageKeepsLayerOrder`, set by this path only (My Avatar's requests are unchanged), makes the coverage
-respect the outfit. `coverageLayers` then holds the outfit's other parts:
-
-- Each part keeps the side of the others it was authored on, with its authored gap up to 2 mm. Details made to pass
-  under another part stay there: a bowtie band under the collar, a jacket collar under the shirt's.
-- Only visible clipping is moved. A clipped area covered from every side by the garment's own outer fabric or by
-  another part stays where it is. A refitted part covers only from outside the body, so two parts clipping at the same
-  spot cannot hide each other.
-- In each blendshape, fabric stays beneath what lies over it (its own outer fabric or a refitted part). The layer
-  closer to the skin follows the body more and would otherwise pass through the other.
-- Small separate pieces (a pocket square, pins) move rigidly with the fabric they sit on.
-
-Known limits: a coarse garment over much larger muscles (a hoodie made for Rexouium on the Ultirex body) can still
-show the body through the middle of its large triangles, and the body's own protruding parts between the legs are not
-covered. This change is implemented locally and has not been published.
-</alpha>
+<audience include="dev">
+Callers set `ReFitSettings.coverDifferentBaseBody` for clothing that has to cover the body it
+is fitted to, and `madeForAnotherBody` when they know it was resized from another body.
+`coverageLayers` holds the garments worn under it. All of them take part in the cache identity.
+</audience>
 
 ## Environment
 
