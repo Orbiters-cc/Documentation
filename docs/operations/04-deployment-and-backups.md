@@ -290,8 +290,10 @@ connection, then run and verify a manual backup before relying on the schedule a
 **Admin → System & operations → Backups** shows the production database size, the
 nightly backups and the backups taken before deployments, newest first, with their
 size and whether R2 holds an off-site copy. It warns when no nightly backup finished in
-the last 26 hours (the workflow starts at 03:17 UTC) and links to the **Backup
-production** workflow runs. Each finished archive is recorded by
+the last 26 hours. The production host makes that backup itself, at 05:17 its time, from
+its own crontab: `sh scripts/deploy/nightly-backup.sh --install` puts the line there, and
+`.deploy-state/nightly-backup.log` says how each night went. The **Backup production**
+workflow stays for a backup started by hand. Each finished archive is recorded by
 `scripts/deploy/create-prod-backup.sh` as one line in `backend/backup-events.jsonl`,
 mounted read-only into the backend; pre-deploy backups also come from the deployment
 events. The development database dump tool appears only where developer redirections
